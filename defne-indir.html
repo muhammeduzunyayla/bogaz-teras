@@ -18,6 +18,7 @@ small a{color:#ffd9a8}
 <body>
 <div id="ust">
   <p id="msg">Defne'nin üstündeki kalem simgesine bas. Editör açılınca sağ alttaki <b>Next</b>'e bas.</p>
+  <a id="otur" class="b" href="./">Terasa oturt</a>
   <a id="indir" class="b" download="defne.glb">Defne'yi indir</a>
   <small>Avatar: <a href="https://avaturn.me" target="_blank" rel="noopener">Avaturn</a></small>
 </div>
@@ -25,16 +26,19 @@ small a{color:#ffd9a8}
 <script type="module">
 import {AvaturnSDK} from 'https://cdn.jsdelivr.net/npm/@avaturn/sdk@1.1.4/dist/index.js';
 const $ = i => document.getElementById(i), msg = t => $('msg').textContent = t;
-let eski;
+let eski, veri;
+const kaydet = buf => new Promise((ok, no) => { const q = indexedDB.open('bogaz-teras', 1); q.onupgradeneeded = () => q.result.createObjectStore('dosya'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('dosya', 'readwrite'); t.objectStore('dosya').put(buf, 'defne'); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }; });
+$('otur').onclick = async e => { e.preventDefault(); try { msg('Defne terasa geçiyor…'); await kaydet(veri); location.href = './'; } catch (x) { msg('Bu cihaza kaydedilemedi: ' + (x?.message || x)); } };
 const sdk = new AvaturnSDK();
 sdk.on('error', e => msg('Avaturn hatası: ' + (e?.message || e?.type || 'bilinmiyor')));
 sdk.on('export', async d => {
   try {
     msg('Dosya hazırlanıyor…');
     const blob = await (await fetch(d.url)).blob();
+    veri = await blob.arrayBuffer();
     if (eski) URL.revokeObjectURL(eski);
     $('indir').href = eski = URL.createObjectURL(new Blob([blob], {type: 'model/gltf-binary'}));
-    $('indir').style.display = 'inline-block';
+    $('indir').style.display = $('otur').style.display = 'inline-block'; if (!d.avatarSupportsFaceAnimations) $('otur').style.display = 'none';
     msg(`Hazır: ${(blob.size / 1048576).toFixed(1)} MB. Yüz hareketleri: ${d.avatarSupportsFaceAnimations ? 'VAR' : 'YOK'}.`);
   } catch (e) { msg('Dosya alınamadı: ' + e.message); }
 });
