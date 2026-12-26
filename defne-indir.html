@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Defne'yi indir</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:#1a1524;color:#fff3e2;font:17px/1.45 system-ui,sans-serif}
+#ust{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 18px}
+#msg{flex:1 1 320px;margin:0}
+a.b{display:none;padding:12px 22px;border-radius:24px;background:#ffd9a8;color:#2a1626;font-weight:600;text-decoration:none}
+small a{color:#ffd9a8}
+#kutu{flex:1;min-height:0}
+#kutu iframe{width:100%;height:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<div id="ust">
+  <p id="msg">Defne'nin üstündeki kalem simgesine bas. Editör açılınca sağ alttaki <b>Next</b>'e bas.</p>
+  <a id="indir" class="b" download="defne.glb">Defne'yi indir</a>
+  <small>Avatar: <a href="https://avaturn.me" target="_blank" rel="noopener">Avaturn</a></small>
+</div>
+<div id="kutu"></div>
+<script type="module">
+import {AvaturnSDK} from 'https://cdn.jsdelivr.net/npm/@avaturn/sdk@1.1.4/dist/index.js';
+const $ = i => document.getElementById(i), msg = t => $('msg').textContent = t;
+let eski;
+const sdk = new AvaturnSDK();
+sdk.on('error', e => msg('Avaturn hatası: ' + (e?.message || e?.type || 'bilinmiyor')));
+sdk.on('export', async d => {
+  try {
+    msg('Dosya hazırlanıyor…');
+    const blob = await (await fetch(d.url)).blob();
+    if (eski) URL.revokeObjectURL(eski);
+    $('indir').href = eski = URL.createObjectURL(new Blob([blob], {type: 'model/gltf-binary'}));
+    $('indir').style.display = 'inline-block';
+    msg(`Hazır: ${(blob.size / 1048576).toFixed(1)} MB. Yüz hareketleri: ${d.avatarSupportsFaceAnimations ? 'VAR' : 'YOK'}.`);
+  } catch (e) { msg('Dosya alınamadı: ' + e.message); }
+});
+sdk.init($('kutu'), {url: 'https://bogaz-teras.avaturn.dev'}).catch(e => msg('Avaturn açılamadı: ' + (e?.message || e)));
+</script>
+</body>
+</html>
